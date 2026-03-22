@@ -95,35 +95,78 @@
       </template>
       <template #body>
         <form @submit.prevent="saveTeacher" class="teacher-form">
+          <div v-if="validationError" class="error-alert">
+            {{ validationError }}
+          </div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Adı *</label>
-              <input v-model="form.firstName" @blur="capitalizeOnBlur('firstName')" type="text" class="form-input" required>
+              <input 
+                v-model="form.firstName" 
+                @blur="capitalizeOnBlur('firstName')" 
+                type="text" 
+                class="form-input" 
+                :class="{ error: validationErrors.firstName }" 
+                required
+              >
+              <span v-if="validationErrors.firstName" class="error-message">{{ validationErrors.firstName }}</span>
             </div>
             <div class="form-group">
               <label class="form-label">Soyadı *</label>
-              <input v-model="form.lastName" @blur="capitalizeOnBlur('lastName')" type="text" class="form-input" required>
+              <input 
+                v-model="form.lastName" 
+                @blur="capitalizeOnBlur('lastName')" 
+                type="text" 
+                class="form-input" 
+                :class="{ error: validationErrors.lastName }" 
+                required
+              >
+              <span v-if="validationErrors.lastName" class="error-message">{{ validationErrors.lastName }}</span>
             </div>
           </div>
           <div class="form-group">
             <label class="form-label">Branş *</label>
-            <input v-model="form.branch" @blur="capitalizeOnBlur('branch')" type="text" class="form-input" required placeholder="örn: Matematik, Türkçe">
+            <input 
+              v-model="form.branch" 
+              @blur="capitalizeOnBlur('branch')" 
+              type="text" 
+              class="form-input" 
+              :class="{ error: validationErrors.branch }" 
+              required 
+              placeholder="örn: Matematik, Türkçe"
+            >
+            <span v-if="validationErrors.branch" class="error-message">{{ validationErrors.branch }}</span>
           </div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Telefon</label>
-              <input v-model="form.phone" type="tel" class="form-input" placeholder="0(5XX) XXX XX XX">
+              <input 
+                v-model="form.phone" 
+                type="tel" 
+                class="form-input" 
+                placeholder="0(5XX) XXX XX XX"
+              >
             </div>
             <div class="form-group">
               <label class="form-label">Kısaltma *</label>
-              <input v-model="form.shortName" @blur="form.shortName = form.shortName.toLocaleUpperCase('tr-TR')" type="text" class="form-input" required maxlength="5" placeholder="örn: AYK">
+              <input 
+                v-model="form.shortName" 
+                @blur="form.shortName = form.shortName.toLocaleUpperCase('tr-TR')" 
+                type="text" 
+                class="form-input" 
+                :class="{ error: validationErrors.shortName }" 
+                required 
+                maxlength="5" 
+                placeholder="örn: AYK"
+              >
+              <span v-if="validationErrors.shortName" class="error-message">{{ validationErrors.shortName }}</span>
             </div>
           </div>
         </form>
       </template>
       <template #footer>
-        <button @click="closeModal" class="btn btn-secondary">İptal</button>
-        <button @click="saveTeacher" class="btn btn-primary">Kaydet</button>
+        <button type="button" @click="closeModal" class="btn btn-secondary">İptal</button>
+        <button type="button" @click="saveTeacher" class="btn btn-primary">Kaydet</button>
       </template>
     </Modal>
 
@@ -323,10 +366,20 @@ const form = ref({
   shortName: ''
 })
 
+const validationErrors = ref({
+  firstName: '',
+  lastName: '',
+  branch: '',
+  shortName: ''
+})
+
+const validationError = ref('')
+
 // Capitalize on blur instead of watch to avoid focus issues
-function capitalizeOnBlur(field) {
+async function capitalizeOnBlur(field) {
   if (form.value[field]) {
     form.value[field] = capitalizeWords(form.value[field])
+    await nextTick()
   }
 }
 
@@ -351,17 +404,10 @@ function getAvailableHours(teacher) {
 
 function openAddModal() {
   editingTeacher.value = null
-  // Create fresh form object to avoid reactivity issues
-  form.value = { firstName: '', lastName: '', branch: '', phone: '', shortName: '' }
+  // Create a completely new form object
+  const newForm = { firstName: '', lastName: '', branch: '', phone: '', shortName: '' }
+  form.value = newForm
   showModal.value = true
-  // Reset modal state after a short delay to ensure clean state
-  setTimeout(() => {
-    const firstInput = document.querySelector('.teacher-form input')
-    if (firstInput) {
-      firstInput.focus()
-      firstInput.click()
-    }
-  }, 100)
 }
 
 function editTeacher(teacher) {
@@ -375,38 +421,44 @@ function editTeacher(teacher) {
     shortName: teacher.shortName || '' 
   }
   showModal.value = true
-  setTimeout(() => {
-    const firstInput = document.querySelector('.teacher-form input')
-    if (firstInput) {
-      firstInput.focus()
-      firstInput.click()
-    }
-  }, 100)
 }
 
 function closeModal() {
   showModal.value = false
   editingTeacher.value = null
+  validationError.value = ''
 }
 
 function saveTeacher() {
+  // Clear previous errors
+  validationErrors.value = {
+    firstName: '',
+    lastName: '',
+    branch: '',
+    shortName: ''
+  }
+  
   // Validate all required fields
+  let hasErrors = false
+  
   if (!form.value.firstName.trim()) {
-    alert('Lütfen ad girin.')
-    return
+    validationErrors.value.firstName = 'Lütfen ad girin.'
+    hasErrors = true
   }
   if (!form.value.lastName.trim()) {
-    alert('Lütfen soyad girin.')
-    return
+    validationErrors.value.lastName = 'Lütfen soyad girin.'
+    hasErrors = true
   }
   if (!form.value.branch.trim()) {
-    alert('Lütfen branş girin.')
-    return
+    validationErrors.value.branch = 'Lütfen branş girin.'
+    hasErrors = true
   }
   if (!form.value.shortName.trim()) {
-    alert('Lütfen kısaltma girin.')
-    return
+    validationErrors.value.shortName = 'Lütfen kısaltma girin.'
+    hasErrors = true
   }
+  
+  if (hasErrors) return
   
   if (editingTeacher.value) {
     teachersStore.updateTeacher(editingTeacher.value.id, form.value)
@@ -517,6 +569,35 @@ function viewTeacherDetails(teacher) {
 </script>
 
 <style scoped>
+.error-alert {
+  background: #fee;
+  border: 1px solid #fcc;
+  border-radius: 4px;
+  padding: 12px;
+  margin-bottom: 16px;
+  color: #c33;
+  font-size: 14px;
+  white-space: pre-line;
+}
+
+.form-input.error {
+  border-color: #dc3545;
+  background-color: #fff5f5;
+}
+
+.form-input.error:focus {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2);
+}
+
+.error-message {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #dc3545;
+  font-weight: 500;
+}
+
 .teachers-page {
   padding: 24px;
 }

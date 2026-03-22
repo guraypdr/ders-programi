@@ -80,22 +80,32 @@ export const useTeachersStore = defineStore('teachers', () => {
 
   // Actions
   function addTeacher(teacherData) {
-    const teacher = {
-      id: 'teacher_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
-      ...teacherData,
-      availability: initializeAvailability(),
-      dailyConstraints: {},
-      duties: [],
-      createdAt: new Date().toISOString()
+    try {
+      const teacher = {
+        id: 'teacher_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+        ...teacherData,
+        availability: initializeAvailability(),
+        dailyConstraints: {},
+        duties: [],
+        createdAt: new Date().toISOString()
+      }
+      teachers.value.push(teacher)
+      return teacher
+    } catch (error) {
+      console.error('Öğretmen eklenirken hata:', error)
+      throw error
     }
-    teachers.value.push(teacher)
-    return teacher
   }
 
   function updateTeacher(id, updates) {
-    const index = teachers.value.findIndex(t => t.id === id)
-    if (index !== -1) {
-      teachers.value[index] = { ...teachers.value[index], ...updates }
+    try {
+      const index = teachers.value.findIndex(t => t.id === id)
+      if (index !== -1) {
+        teachers.value[index] = { ...teachers.value[index], ...updates }
+      }
+    } catch (error) {
+      console.error('Öğretmen güncellenirken hata:', error)
+      throw error
     }
   }
 

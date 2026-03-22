@@ -28,20 +28,30 @@ export const useClassesStore = defineStore('classes', () => {
 
   // Actions
   function addClass(classData) {
-    const cls = {
-      id: 'class_' + Date.now(),
-      ...classData,
-      createdAt: new Date().toISOString()
+    try {
+      const cls = {
+        id: 'class_' + Date.now(),
+        ...classData,
+        createdAt: new Date().toISOString()
+      }
+      classes.value.push(cls)
+      classLessons.value[cls.id] = []
+      return cls
+    } catch (error) {
+      console.error('Sınıf eklenirken hata:', error)
+      throw error
     }
-    classes.value.push(cls)
-    classLessons.value[cls.id] = []
-    return cls
   }
 
   function updateClass(id, updates) {
-    const index = classes.value.findIndex(c => c.id === id)
-    if (index !== -1) {
-      classes.value[index] = { ...classes.value[index], ...updates }
+    try {
+      const index = classes.value.findIndex(c => c.id === id)
+      if (index !== -1) {
+        classes.value[index] = { ...classes.value[index], ...updates }
+      }
+    } catch (error) {
+      console.error('Sınıf güncellenirken hata:', error)
+      throw error
     }
   }
 

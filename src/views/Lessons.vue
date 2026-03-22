@@ -157,30 +157,72 @@
       </template>
       <template #body>
         <form @submit.prevent="saveLesson" class="lesson-form">
+          <div v-if="validationError" class="error-alert">
+            {{ validationError }}
+          </div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Ders Adı *</label>
-              <input v-model="form.name" @blur="capitalizeOnBlur('name')" type="text" class="form-input" required placeholder="örn: Matematik">
+              <input 
+                v-model="form.name" 
+                @blur="capitalizeOnBlur('name')" 
+                @click.stop 
+                type="text" 
+                class="form-input" 
+                :class="{ error: validationErrors.name }" 
+                required 
+                placeholder="örn: Matematik"
+              >
+              <span v-if="validationErrors.name" class="error-message">{{ validationErrors.name }}</span>
             </div>
             <div class="form-group">
               <label class="form-label">Kısaltma *</label>
-              <input v-model="form.code" @blur="form.code = form.code.toLocaleUpperCase('tr-TR')" type="text" class="form-input" required maxlength="5" placeholder="örn: MAT">
+              <input 
+                v-model="form.code" 
+                @blur="form.code = form.code.toLocaleUpperCase('tr-TR')" 
+                @click.stop 
+                type="text" 
+                class="form-input" 
+                :class="{ error: validationErrors.code }" 
+                required 
+                maxlength="5" 
+                placeholder="örn: MAT"
+              >
+              <span v-if="validationErrors.code" class="error-message">{{ validationErrors.code }}</span>
             </div>
           </div>
 
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Branş *</label>
-              <input v-model="form.branch" @blur="capitalizeOnBlur('branch')" type="text" class="form-input" required placeholder="örn: Matematik">
+              <input 
+                v-model="form.branch" 
+                @blur="capitalizeOnBlur('branch')" 
+                @click.stop 
+                type="text" 
+                class="form-input" 
+                :class="{ error: validationErrors.branch }" 
+                required 
+                placeholder="örn: Matematik"
+              >
+              <span v-if="validationErrors.branch" class="error-message">{{ validationErrors.branch }}</span>
             </div>
             <div class="form-group">
               <label class="form-label">Sınıf Düzeyi *</label>
-              <select v-model="form.level" class="form-select" required :disabled="settingsStore.classLevels.length === 0">
+              <select 
+                v-model="form.level" 
+                class="form-select" 
+                @click.stop 
+                :class="{ error: validationErrors.level }" 
+                required 
+                :disabled="settingsStore.classLevels.length === 0"
+              >
                 <option v-if="settingsStore.classLevels.length === 0" value="">Önce okul tipi ayarlayın</option>
                 <option v-for="level in settingsStore.classLevels" :key="level" :value="level">
                   {{ level === 'Hazırlık' ? 'Hazırlık Sınıfı' : level + '. Sınıf' }}
                 </option>
               </select>
+              <span v-if="validationErrors.level" class="error-message">{{ validationErrors.level }}</span>
               <small v-if="settingsStore.classLevels.length === 0" class="help-text error">Ayarlardan okul tipi seçmelisiniz</small>
             </div>
           </div>
@@ -188,7 +230,7 @@
           <div class="form-row" v-if="settingsStore.schoolType === 'lise'">
             <div class="form-group">
               <label class="form-label">Alan</label>
-              <select v-model="form.field" class="form-select">
+              <select v-model="form.field" class="form-select" @click.stop>
                 <option v-for="fld in settingsStore.fields" :key="fld.id" :value="fld.id">
                   {{ fld.name }}
                 </option>
@@ -199,7 +241,7 @@
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Ders Türü *</label>
-              <select v-model="form.type" class="form-select" required>
+              <select v-model="form.type" class="form-select" @click.stop required>
                 <option value="zorunlu">Zorunlu</option>
                 <option value="secmeli">Seçmeli</option>
                 <option value="rehberlik">Rehberlik</option>
@@ -207,8 +249,8 @@
             </div>
             <div class="form-group">
               <label class="form-label">Dağıtım Planı *</label>
-              <input v-model="form.distributionPlan" type="text" class="form-input" required 
-                     placeholder="örn: 2+2+2 veya 3+3" pattern="[0-9+]+">
+              <input v-model="form.distributionPlan" @click.stop type="text" class="form-input" required 
+                     placeholder="örn: 2+2+2 veya 3+3" pattern="[0-9+]+">>
               <small class="help-text">Haftalık ders saatlerini + işaretiyle ayırın</small>
             </div>
           </div>
@@ -222,8 +264,8 @@
         </form>
       </template>
       <template #footer>
-        <button @click="closeModal" class="btn btn-secondary">İptal</button>
-        <button @click="saveLesson" class="btn btn-primary">Kaydet</button>
+        <button type="button" @click="closeModal" class="btn btn-secondary">İptal</button>
+        <button type="button" @click="saveLesson" class="btn btn-primary">Kaydet</button>
       </template>
     </Modal>
 
@@ -245,7 +287,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 import { useLessonsStore } from '../stores/lessons'
 import { useSettingsStore } from '../stores/settings'
 import Modal from '../components/common/Modal.vue'
@@ -264,6 +306,15 @@ import {
 const lessonsStore = useLessonsStore()
 const settingsStore = useSettingsStore()
 
+// Utility function to capitalize first letter of each word
+function capitalizeWords(str) {
+  if (!str) return str
+  return str.split(' ').map(word => {
+    if (!word) return word
+    return word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1).toLocaleLowerCase('tr-TR')
+  }).join(' ')
+}
+
 const showModal = ref(false)
 const showDeleteModal = ref(false)
 const editingLesson = ref(null)
@@ -280,10 +331,20 @@ const form = ref({
   isStaj: false
 })
 
+const validationError = ref('')
+
+const validationErrors = ref({
+  name: '',
+  code: '',
+  branch: '',
+  level: ''
+})
+
 // Capitalize on blur instead of watch to avoid focus issues
-function capitalizeOnBlur(field) {
+async function capitalizeOnBlur(field) {
   if (form.value[field]) {
     form.value[field] = capitalizeWords(form.value[field])
+    await nextTick()
   }
 }
 
@@ -311,26 +372,40 @@ function editLesson(lesson) {
 function closeModal() {
   showModal.value = false
   editingLesson.value = null
+  validationError.value = ''
 }
 
 function saveLesson() {
+  // Clear previous errors
+  validationErrors.value = {
+    name: '',
+    code: '',
+    branch: '',
+    level: ''
+  }
+  
   // Validate all required fields
+  let hasErrors = false
+  
   if (!form.value.name.trim()) {
-    alert('Lütfen ders adı girin.')
-    return
+    validationErrors.value.name = 'Lütfen ders adı girin.'
+    hasErrors = true
   }
   if (!form.value.code.trim()) {
-    alert('Lütfen ders kısaltması (kodu) girin.')
-    return
+    validationErrors.value.code = 'Lütfen ders kısaltması (kodu) girin.'
+    hasErrors = true
   }
   if (!form.value.branch.trim()) {
-    alert('Lütfen branş girin.')
-    return
+    validationErrors.value.branch = 'Lütfen branş girin.'
+    hasErrors = true
   }
   if (!form.value.level) {
-    alert('Lütfen sınıf düzeyi seçin. Ayarlardan okul tipi ayarlanmamış olabilir.')
-    return
+    validationErrors.value.level = 'Lütfen sınıf düzeyi seçin. Ayarlardan okul tipi ayarlanmamış olabilir.'
+    hasErrors = true
   }
+  
+  if (hasErrors) return
+  
   if (editingLesson.value) {
     lessonsStore.updateLesson(editingLesson.value.id, form.value)
   } else {
@@ -354,6 +429,17 @@ function deleteLesson() {
 </script>
 
 <style scoped>
+.error-alert {
+  background: #fee;
+  border: 1px solid #fcc;
+  border-radius: 4px;
+  padding: 12px;
+  margin-bottom: 16px;
+  color: #c33;
+  font-size: 14px;
+  white-space: pre-line;
+}
+
 .lessons-page {
   padding: 24px;
 }
@@ -614,6 +700,26 @@ function deleteLesson() {
 
 .help-text.error {
   color: var(--danger-color);
+  font-weight: 500;
+}
+
+.form-input.error,
+.form-select.error {
+  border-color: #dc3545;
+  background-color: #fff5f5;
+}
+
+.form-input.error:focus,
+.form-select.error:focus {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2);
+}
+
+.error-message {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #dc3545;
   font-weight: 500;
 }
 

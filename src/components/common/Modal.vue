@@ -1,28 +1,40 @@
 <template>
-  <div class="modal-overlay" @click.self="$emit('close')">
-    <div class="modal-content">
-      <div class="modal-header">
-        <slot name="header">
-          <h3>Modal</h3>
-        </slot>
-        <button @click="$emit('close')" class="close-btn">
-          <X class="icon" />
-        </button>
-      </div>
-      <div class="modal-body">
-        <slot name="body"></slot>
-      </div>
-      <div class="modal-footer" v-if="$slots.footer">
-        <slot name="footer"></slot>
+  <Teleport to="body">
+    <div class="modal-overlay" ref="overlayRef" @mousedown="handleClose">
+      <div class="modal-content" @mousedown.stop @click.stop>
+        <div class="modal-header">
+          <slot name="header">
+            <h3>Modal</h3>
+          </slot>
+          <button @click="$emit('close')" class="close-btn">
+            <X class="icon" />
+          </button>
+        </div>
+        <div class="modal-body">
+          <slot name="body"></slot>
+        </div>
+        <div class="modal-footer" v-if="$slots.footer">
+          <slot name="footer"></slot>
+        </div>
       </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { X } from 'lucide-vue-next'
 
-defineEmits(['close'])
+const overlayRef = ref(null)
+
+const emit = defineEmits(['close'])
+
+function handleClose(event) {
+  // Only close if clicking directly on the overlay background
+  if (event.currentTarget === event.target) {
+    emit('close')
+  }
+}
 </script>
 
 <style scoped>
@@ -30,13 +42,14 @@ defineEmits(['close'])
   position: fixed;
   top: 0;
   left: 0;
-  right: 0;
-  bottom: 0;
+  width: 100%;
+  height: 100%;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 9999;
+  pointer-events: auto;
 }
 
 .modal-content {
@@ -47,9 +60,8 @@ defineEmits(['close'])
   max-height: 90vh;
   overflow-y: auto;
   box-shadow: var(--shadow-lg);
+  z-index: 10000;
   pointer-events: auto;
-  position: relative;
-  z-index: 1001;
 }
 
 .modal-header {
@@ -78,10 +90,11 @@ defineEmits(['close'])
   cursor: pointer;
   border-radius: 6px;
   transition: all 0.2s;
+  pointer-events: auto;
 }
 
 .close-btn:hover {
-  background: var(--bg-tertiary);
+  background: rgba(0, 0, 0, 0.1);
   color: var(--text-primary);
 }
 

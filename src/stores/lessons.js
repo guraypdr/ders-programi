@@ -64,23 +64,33 @@ export const useLessonsStore = defineStore('lessons', () => {
 
   // Actions
   function addLesson(lessonData) {
-    const lesson = {
-      id: 'lesson_' + Date.now(),
-      ...lessonData,
-      createdAt: new Date().toISOString()
+    try {
+      const lesson = {
+        id: 'lesson_' + Date.now(),
+        ...lessonData,
+        createdAt: new Date().toISOString()
+      }
+      lessons.value.push(lesson)
+      
+      // Auto-assign to compatible classes
+      autoAssignToClasses(lesson)
+      
+      return lesson
+    } catch (error) {
+      console.error('Ders eklenirken hata:', error)
+      throw error
     }
-    lessons.value.push(lesson)
-    
-    // Auto-assign to compatible classes
-    autoAssignToClasses(lesson)
-    
-    return lesson
   }
 
   function updateLesson(id, updates) {
-    const index = lessons.value.findIndex(l => l.id === id)
-    if (index !== -1) {
-      lessons.value[index] = { ...lessons.value[index], ...updates }
+    try {
+      const index = lessons.value.findIndex(l => l.id === id)
+      if (index !== -1) {
+        lessons.value[index] = { ...lessons.value[index], ...updates }
+      }
+    } catch (error) {
+      console.error('Ders güncellenirken hata:', error)
+      throw error
     }
   }
 
